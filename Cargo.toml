@@ -42,11 +42,12 @@ thiserror = { workspace = true }
 
 [features]
 default = ["all"]
-all = ["emi", "categorizer"]
+all = ["emi", "categorizer", "portfolio"]
 
 # Engines
 emi = []
 categorizer = []
+portfolio = []
 
 [dev-dependencies]
 serde_json = { workspace = true }

@@ -263,3 +263,400 @@ pub use categorizer::{
 pub fn version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
+
+#[cfg(feature = "portfolio")]
+mod portfolio {
+    use super::*;
+
+    /// Hand-written TypeScript declarations for the Portfolio Engine, so the
+    /// xfina-labs UI gets real types instead of `any`. They must be kept in
+    /// step with `xfingine::portfolio`'s models — the snapshot tests pin the
+    /// shape on the Rust side, and `the_json_carries_everything_the_ui_renders`
+    /// pins the field names.
+    #[wasm_bindgen(typescript_custom_section)]
+    const PORTFOLIO_TYPES: &'static str = r#"
+/** How a value travels from its start to its end over the contribution years. */
+export type Curve = "Compound" | "Linear" | "Fast early" | "Fast late" | "S-curve";
+
+/** Whether a salary's end is given as a growth rate or as an ending salary. */
+export type SalaryBy = "Growth" | "Ending";
+
+/** A lumpsum, then each month a share of take-home pay. */
+export interface InvestmentPlan {
+  /** A one-off amount invested with the first instalment. */
+  lumpsum?: number;
+  /** The starting salary for a whole year, before tax. */
+  salaryStart?: number;
+  /** Whether `salaryGrowth` or `salaryEnd` sets where the salary ends. */
+  salaryBy?: SalaryBy;
+  /** Yearly salary growth, as a percentage. */
+  salaryGrowth?: number;
+  /** The ending yearly salary, used when `salaryBy` is "Ending". */
+  salaryEnd?: number;
+  salaryCurve?: Curve;
+  /** Income tax as an effective percentage of salary. */
+  taxRate?: number;
+  /** The starting savings rate, as a percentage of take-home pay. */
+  rateStart?: number;
+  /** The ending savings rate, as a percentage of take-home pay. */
+  rateEnd?: number;
+  rateCurve?: Curve;
+  /** The first month money goes in, "YYYY-MM". */
+  startMonth: string;
+  /** The last month money goes in, "YYYY-MM". */
+  endMonth: string;
+}
+
+/** Restore the target weights on a schedule. */
+export interface CalendarStrategy {
+  id: "calendar";
+  frequency?: "Annual" | "Half-yearly";
+  /** The month to rebalance in, as a name ("January") or a number. */
+  month: string;
+}
+
+/** Trade only when an asset drifts past a band around its target. */
+export interface ThresholdStrategy {
+  id: "threshold";
+  /** "Absolute" is percentage points; "Relative" is a share of the target. */
+  bandType?: "Absolute" | "Relative";
+  /** The band for every asset without one of its own. */
+  bandAll: number;
+  /** Per-asset bands, keyed by the asset's `key`. */
+  rangeOwn?: Record<string, number>;
+}
+
+/** New money buys the underweights; sell only past a drift limit. */
+export interface PerpetualStrategy {
+  id: "perpetual";
+  /** Total drift, in percentage points, that starts a selling programme. */
+  maxDrift: number;
+  /** The total drift the programme sells down towards. */
+  minDrift: number;
+  /** How many months to spread that selling over. */
+  sellMonths: number;
+  /** Sell only holdings at least twelve months old. */
+  ltcgOnly?: boolean | "Yes" | "No";
+}
+
+/** Set the weights once and never trade. */
+export interface HoldStrategy {
+  id: "hold";
+}
+
+export type Strategy = HoldStrategy | CalendarStrategy | ThresholdStrategy | PerpetualStrategy;
+
+/**
+ * One asset, with the market data to run it over. Supply exactly one of
+ * `prices` (month-end levels, `months + 1` of them) and `returns` (monthly
+ * fractions, `months` of them). The engine never reads a data file itself.
+ */
+export interface AssetInput {
+  /** A stable identifier, e.g. "India|Nifty 50". */
+  key: string;
+  /** What to call it in a legend. Defaults to `key`. */
+  name?: string;
+  /** The target weight as a percentage; weights are normalised. */
+  weight: number;
+  /** The chart colour, carried through to the result untouched. */
+  color?: string;
+  /** Month-end levels: a NAV, an index level, a spot price. */
+  prices?: number[];
+  /** Monthly returns as fractions: 0.012 is +1.2%. */
+  returns?: number[];
+}
+
+export interface PortfolioRequest {
+  /** The run's first month, "YYYY-MM". A "YYYY-MM-DD" date is accepted. */
+  startMonth: string;
+  /** How many months the run covers, at most 1200. */
+  months: number;
+  /** The portfolio, in the order the result's per-asset arrays follow. */
+  assets: AssetInput[];
+  plan: InvestmentPlan;
+  /** The rebalancing strategies to compare. */
+  strategies: Strategy[];
+  /** Annual inflation as a percentage. Defaults to 0. */
+  inflationPct?: number;
+  /** Long-term capital-gains tax as a percentage of the gain. */
+  capitalGainsTaxPct?: number;
+  /** The risk-free rate, annual percentage, for Sharpe and Sortino. */
+  riskFreePct?: number;
+}
+
+/** An asset after the engine normalised the weights. */
+export interface AssetSummary {
+  key: string;
+  name: string;
+  /** The target as a fraction; the targets sum to exactly 1. */
+  target: number;
+  color?: string;
+}
+
+/** One contribution year of the plan. All amounts are whole rupees. */
+export interface PlanYear {
+  year: number;
+  /** The year's first month, "YYYY-MM". */
+  from: string;
+  salaryYear: number;
+  salary: number;
+  tax: number;
+  /** The savings rate as a fraction: 0.3 is 30%. */
+  rate: number;
+  monthly: number;
+  spent: number;
+}
+
+export interface AllocationRow {
+  index: number;
+  /** One weight per asset, summing to 1 while anything is held. */
+  weights: number[];
+}
+
+export interface DriftRow {
+  index: number;
+  /** Weight minus target, per asset: positive is overweight. */
+  drift: number[];
+  /** The sum of the overweights — what would have to move to restore target. */
+  total: number;
+}
+
+export interface YearRow {
+  year: number;
+  month: string;
+  invested: number;
+  investedToday: number;
+  value: number;
+  valueToday: number;
+  growth: number;
+  growthToday: number;
+  contribution: number;
+  contributionToday: number;
+  sold: number;
+  soldToday: number;
+}
+
+export interface MonthRow {
+  index: number;
+  month: string;
+  contribution: number;
+  contributionToday: number;
+  sold: number;
+  soldToday: number;
+  invested: number;
+  investedToday: number;
+  value: number;
+  valueToday: number;
+  growth: number;
+  growthToday: number;
+}
+
+export interface Transaction {
+  /** Zero-based month, for deflating `amount` with `toToday`. */
+  index: number;
+  month: string;
+  event: "Contribution" | "Buy" | "Sell";
+  /** Absent on a contribution row, which is not yet allocated. */
+  asset?: string;
+  /** Positive for money in, negative for a sale. */
+  amount: number;
+  note: string;
+}
+
+export interface YearReturn {
+  year: number;
+  /** The year's return as a fraction. */
+  nominal: number;
+  real: number;
+}
+
+export interface Episode {
+  peak: number;
+  trough: number;
+  /** Absent if the portfolio had not recovered by the end of the run. */
+  recovered?: number;
+  /** How far below the peak, as a negative fraction. */
+  depth: number;
+  monthsToTrough: number;
+  monthsToRecover?: number;
+}
+
+/**
+ * The figures that summarise a run. Every `…Real` figure has inflation taken
+ * out of a rate; every `…Today` figure is restated in the run's last month's
+ * rupees.
+ */
+export interface RunMetrics {
+  finalValue: number;
+  invested: number;
+  investedToday: number;
+  growth: number;
+  /** The money-weighted return, as a fraction. */
+  xirr: number;
+  xirrReal: number;
+  /** The time-weighted return, annualised. */
+  twr: number;
+  twrReal: number;
+  /** The deepest drawdown, as a negative fraction. */
+  mdd: number;
+  mddReal: number;
+  episodes: Episode[];
+  episodesReal: Episode[];
+  vol: number;
+  volReal: number;
+  sharpe: number;
+  sharpeReal: number;
+  sortino: number;
+  sortinoReal: number;
+  calmar: number;
+  calmarReal: number;
+  realisedGains: number;
+  taxesPaid: number;
+  taxesPaidToday: number;
+  unrealisedGains: number;
+  exitTax: number;
+  postTax: number;
+  /** Everything sold, against the average value, per year. */
+  turnover: number;
+  trades: number;
+}
+
+export interface StrategyRun {
+  id: "hold" | "calendar" | "threshold" | "perpetual";
+  name: string;
+  /** The strategy and its settings in a few words. */
+  label: string;
+  value: number[];
+  /** The time-weighted return index, starting from 1. */
+  index: number[];
+  drawdown: number[];
+  drawdownReal: number[];
+  allocation: AllocationRow[];
+  drift: DriftRow[];
+  yearly: YearRow[];
+  monthly: MonthRow[];
+  transactions: Transaction[];
+  returns: YearReturn[];
+  /** The months this strategy rebalanced in. */
+  rebalances: number[];
+  metrics: RunMetrics;
+}
+
+export interface ComparisonRow {
+  id: string;
+  label: string;
+  /** Present when the result came from `compute_portfolio_scenarios`. */
+  scenario?: string;
+  finalValue: number;
+  postTax: number;
+  invested: number;
+  xirr: number;
+  xirrReal: number;
+  twr: number;
+  mdd: number;
+  vol: number;
+  sharpe: number;
+  sortino: number;
+  calmar: number;
+  taxesPaid: number;
+  turnover: number;
+  trades: number;
+}
+
+export interface PortfolioResult {
+  startMonth: string;
+  months: number;
+  assets: AssetSummary[];
+  plan: PlanYear[];
+  monthLabels: string[];
+  contributions: number[];
+  invested: number[];
+  investedToday: number[];
+  /** What a rupee in month m is worth in the run's last month's rupees. */
+  toToday: number[];
+  runs: StrategyRun[];
+  comparison: ComparisonRow[];
+}
+
+/** The investment-plan fields a scenario may vary; the rest is inherited. */
+export interface PlanOverride {
+  lumpsum?: number;
+  salaryStart?: number;
+  salaryBy?: SalaryBy;
+  salaryGrowth?: number;
+  salaryEnd?: number;
+  salaryCurve?: Curve;
+  taxRate?: number;
+  rateStart?: number;
+  rateEnd?: number;
+  rateCurve?: Curve;
+}
+
+/** One variation on the base request. What it leaves out it inherits. */
+export interface Scenario {
+  name: string;
+  /** New target weights as percentages, keyed by the asset's `key`. */
+  allocation?: Record<string, number>;
+  strategies?: Strategy[];
+  plan?: PlanOverride;
+}
+
+export interface ScenarioRequest {
+  base: PortfolioRequest;
+  /** An empty list runs the base alone, named "Base". */
+  scenarios?: Scenario[];
+}
+
+export interface ScenarioOutcome {
+  name: string;
+  /** The target weights this scenario ran with, as fractions. */
+  targets: number[];
+  result: PortfolioResult;
+}
+
+export interface ScenarioResult {
+  scenarios: ScenarioOutcome[];
+  /** Every run of every scenario, each tagged with its scenario. */
+  comparison: ComparisonRow[];
+}
+"#;
+
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(typescript_type = "PortfolioRequest")]
+        pub type JsPortfolioRequest;
+
+        #[wasm_bindgen(typescript_type = "PortfolioResult")]
+        pub type JsPortfolioResult;
+
+        #[wasm_bindgen(typescript_type = "ScenarioRequest")]
+        pub type JsScenarioRequest;
+
+        #[wasm_bindgen(typescript_type = "ScenarioResult")]
+        pub type JsScenarioResult;
+    }
+
+    bind_engine!(
+        compute_portfolio,
+        compute_portfolio_json,
+        xfingine::portfolio::PortfolioRequest,
+        xfingine::portfolio::compute,
+        JsPortfolioRequest,
+        JsPortfolioResult
+    );
+
+    bind_engine!(
+        compute_portfolio_scenarios,
+        compute_portfolio_scenarios_json,
+        xfingine::portfolio::ScenarioRequest,
+        xfingine::portfolio::compute_scenarios,
+        JsScenarioRequest,
+        JsScenarioResult
+    );
+}
+
+#[cfg(feature = "portfolio")]
+pub use portfolio::{
+    compute_portfolio, compute_portfolio_json, compute_portfolio_scenarios,
+    compute_portfolio_scenarios_json,
+};

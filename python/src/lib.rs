@@ -54,6 +54,22 @@ bind_engine!(
     ::xfingine::categorizer::derive_rules
 );
 
+#[cfg(feature = "portfolio")]
+bind_engine!(
+    compute_portfolio,
+    compute_portfolio_json,
+    ::xfingine::portfolio::PortfolioRequest,
+    ::xfingine::portfolio::compute
+);
+
+#[cfg(feature = "portfolio")]
+bind_engine!(
+    compute_portfolio_scenarios,
+    compute_portfolio_scenarios_json,
+    ::xfingine::portfolio::ScenarioRequest,
+    ::xfingine::portfolio::compute_scenarios
+);
+
 #[pymodule]
 fn xfingine(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
@@ -70,6 +86,14 @@ fn xfingine(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m.add_function(wrap_pyfunction!(categorize_transactions_json, m)?)?;
         m.add_function(wrap_pyfunction!(derive_rules, m)?)?;
         m.add_function(wrap_pyfunction!(derive_rules_json, m)?)?;
+    }
+
+    #[cfg(feature = "portfolio")]
+    {
+        m.add_function(wrap_pyfunction!(compute_portfolio, m)?)?;
+        m.add_function(wrap_pyfunction!(compute_portfolio_json, m)?)?;
+        m.add_function(wrap_pyfunction!(compute_portfolio_scenarios, m)?)?;
+        m.add_function(wrap_pyfunction!(compute_portfolio_scenarios_json, m)?)?;
     }
 
     Ok(())

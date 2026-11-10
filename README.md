@@ -52,10 +52,19 @@ Xfingine pulls the arithmetic out into a single Rust core:
 | Engine | Feature | Status | What it does |
 |---|---|---|---|
 | 📉 RealValue EMI | `emi` | **Production Ready** | Loan amortization schedules in both nominal and inflation-adjusted rupees. Solves for EMI, tenure, or loan amount. |
+| 🗂️ Categorizer | `categorizer` | **Production Ready** | Rule-based transaction auto-mapping, with a feedback loop that derives new rules from labelled transactions. |
+| 📊 Portfolio | `portfolio` | **Production Ready** | What a savings plan, an asset allocation and a rebalancing rule would have come to over a stretch of market history: value, drawdown, drift, trades, tax and the usual ratios — plus scenarios that vary the allocation, the rule and the savings rate. |
 
 More engines from the [tools page](https://sakthipriyan.com/building-wealth/tools/)
-— RealValue SIP, FX, Portfolio, Family SIP Allocator, IBKR Tax, Emergency Fund —
-are intended to follow the same shape.
+— RealValue SIP, FX, Family SIP Allocator, IBKR Tax, Emergency Fund — are
+intended to follow the same shape.
+
+The Portfolio Engine takes **already-parsed** market data — month-end levels or
+monthly returns, one series per asset. It never reads an AMFI, NSE, MCX, Tiingo
+or WSJ file: that is [Xfina](https://github.com/xfina-dev/xfina)'s job, and the
+two are composed in the Portfolio Engine's own WASM bundle in
+[xfina-labs](https://github.com/xfina-dev/xfina-labs). Neither library depends
+on the other.
 
 ---
 
@@ -147,10 +156,15 @@ print(result["totals"]["realPaid"]) # 6391327
 graph TD
     subgraph Core ["xfingine (Rust crate)"]
         A["src/emi<br/>RealValue EMI Engine"]
+        P["src/portfolio<br/>Portfolio Engine"]
+        Z["src/categorizer<br/>Categorizer Engine"]
         B["src/num<br/>JS-compatible rounding"]
         C["src/error<br/>XfingineError"]
         A -.->|uses| B
+        P -.->|uses| B
         A -.->|returns| C
+        P -.->|returns| C
+        Z -.->|returns| C
     end
 
     subgraph Targets ["Delivery targets"]
@@ -162,8 +176,15 @@ graph TD
     A --> D
     A --> E
     A --> F
+    P --> D
+    P --> E
+    P --> F
+    Z --> D
+    Z --> E
+    Z --> F
 
     D --> G["sakthipriyan.com<br/>building-wealth/tools"]
+    D --> I["xfina-labs<br/>Portfolio Engine"]
     E --> H["notebooks & scripts"]
 ```
 

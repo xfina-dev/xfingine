@@ -7,6 +7,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Portfolio Engine (`portfolio` feature):** what a savings plan, an asset
+  allocation and a rebalancing rule would have come to over a stretch of market
+  history. `compute` runs every rebalancing strategy in a request over the same
+  contributions and the same market data; `compute_scenarios` sweeps the three
+  levers of #14 — asset allocation, rebalancing strategy, and salary/savings
+  rate — over one shared history and lines every run up in a single comparison
+  table.
+
+  Four rebalancing rules: buy and hold, calendar, threshold (absolute or
+  relative bands, per-asset overrides), and perpetual — new money steered to the
+  underweights, with selling only once total drift passes a limit, spread over
+  several months and optionally restricted to holdings a year old so the gain is
+  long-term. Sales come out of a per-asset lot ledger, oldest lot first, so a
+  realised gain is measured against what was actually paid for that slice.
+
+  Output matches what the Portfolio Engine UI in
+  [xfina-labs](https://github.com/xfina-dev/xfina-labs) renders today from
+  `mockData.js` / `resultsData.js`, field name for field name: the value path,
+  the time-weighted return index, nominal and real drawdowns with their three
+  deepest episodes, monthly allocation and drift, yearly and monthly tables in
+  both nominal and today's rupees, every contribution, purchase and sale, yearly
+  returns, and the headline metrics (XIRR, TWR, max drawdown, volatility,
+  Sharpe, Sortino, Calmar, turnover, realised gains, tax paid and the exit tax)
+  — each with its inflation-adjusted twin.
+
+  The engine is **data-agnostic**: it takes already-parsed series, as month-end
+  levels or monthly returns, and never reads an AMFI, NSE, MCX, Tiingo or WSJ
+  file. Parsing stays in [Xfina](https://github.com/xfina-dev/xfina), and the
+  two are composed in xfina-labs' own WASM bundle, so neither library depends on
+  the other.
+
+  Exposed on all three targets, with hand-written TypeScript declarations for
+  the WASM surface: `compute_portfolio` / `compute_portfolio_scenarios` and
+  their `_json` twins.
+
+  Supersedes the unmerged `feature/multi-asset-allocator` branch, whose
+  single-pass SIP backtest with a boolean rebalancing flag could not express any
+  of the four rules or the UI's output contract. Its XIRR, drawdown and
+  deviation helpers survive in `portfolio::metrics`, with one deliberate
+  change: a Sharpe or Sortino denominator below `1e-12` now reports `0` rather
+  than dividing by rounding dust and returning a ratio of about `1e16`.
+
+### Changed
+
+- Growth, invested and post-tax figures are now the difference of the **rounded**
+  columns rather than the rounded difference, so a table adds up to its own
+  total as printed. This can move a figure by one rupee against a hand
+  calculation done in full precision.
+
 ## [0.1.1] - 2026-09-25
 
 ### Changed

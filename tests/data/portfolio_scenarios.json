@@ -1,0 +1,250 @@
+{
+  "base": {
+    "startMonth": "2021-01",
+    "months": 36,
+    "assets": [
+      {
+        "key": "Equity",
+        "name": "Equity",
+        "weight": 60,
+        "color": "chart-1",
+        "prices": [
+          100.0,
+          103.2131,
+          107.2573,
+          106.4185,
+          109.2355,
+          107.1312,
+          109.6846,
+          113.4916,
+          114.9033,
+          120.7034,
+          93.3039,
+          97.0163,
+          100.5527,
+          103.5339,
+          100.9119,
+          102.2297,
+          102.1314,
+          107.208,
+          106.9925,
+          111.0262,
+          114.9117,
+          114.3433,
+          111.4981,
+          116.0637,
+          115.0429,
+          114.6601,
+          112.8229,
+          114.3411,
+          120.9489,
+          120.2673,
+          117.9077,
+          123.2879,
+          123.343,
+          124.3474,
+          131.4709,
+          131.0263,
+          131.8542
+        ]
+      },
+      {
+        "key": "Gold",
+        "name": "Gold",
+        "weight": 10,
+        "color": "chart-2",
+        "prices": [
+          100.0,
+          101.7858,
+          101.1377,
+          102.2066,
+          101.4169,
+          100.2394,
+          102.4488,
+          102.2548,
+          103.4125,
+          103.0855,
+          104.9585,
+          107.4596,
+          107.3788,
+          106.9276,
+          106.2783,
+          107.9288,
+          110.1893,
+          110.0437,
+          110.944,
+          113.0029,
+          114.9801,
+          116.338,
+          118.0169,
+          119.4643,
+          119.9772,
+          118.4404,
+          116.924,
+          120.1777,
+          120.182,
+          120.8096,
+          122.7121,
+          124.4613,
+          122.7571,
+          122.2037,
+          125.1552,
+          123.8104,
+          127.754
+        ]
+      },
+      {
+        "key": "Debt",
+        "name": "Debt",
+        "weight": 30,
+        "color": "chart-3",
+        "prices": [
+          100.0,
+          100.4845,
+          101.0041,
+          101.5091,
+          101.8743,
+          102.3158,
+          102.7446,
+          103.1197,
+          103.6727,
+          104.204,
+          104.707,
+          105.1406,
+          105.6622,
+          106.153,
+          106.6141,
+          107.1406,
+          107.5258,
+          108.0557,
+          108.5982,
+          109.1617,
+          109.6057,
+          110.1822,
+          110.7514,
+          111.3101,
+          111.8786,
+          112.4843,
+          113.0254,
+          113.5645,
+          113.9699,
+          114.4082,
+          114.8497,
+          115.4132,
+          115.8815,
+          116.3514,
+          116.9154,
+          117.4765,
+          118.1186
+        ]
+      }
+    ],
+    "plan": {
+      "lumpsum": 300000,
+      "salaryStart": 1800000,
+      "salaryBy": "Growth",
+      "salaryGrowth": 10,
+      "salaryEnd": 0,
+      "salaryCurve": "Compound",
+      "taxRate": 20,
+      "rateStart": 30,
+      "rateEnd": 50,
+      "rateCurve": "S-curve",
+      "startMonth": "2021-01",
+      "endMonth": "2023-12"
+    },
+    "strategies": [
+      {
+        "id": "hold"
+      }
+    ],
+    "inflationPct": 6,
+    "capitalGainsTaxPct": 12.5,
+    "riskFreePct": 6.5
+  },
+  "scenarios": [
+    {
+      "name": "Base 60/10/30"
+    },
+    {
+      "name": "Equity heavy 80/10/10",
+      "allocation": {
+        "Equity": 80,
+        "Gold": 10,
+        "Debt": 10
+      }
+    },
+    {
+      "name": "Debt heavy 30/10/60",
+      "allocation": {
+        "Equity": 30,
+        "Gold": 10,
+        "Debt": 60
+      }
+    },
+    {
+      "name": "Every rebalancing rule",
+      "strategies": [
+        {
+          "id": "hold"
+        },
+        {
+          "id": "calendar",
+          "frequency": "Annual",
+          "month": "January"
+        },
+        {
+          "id": "threshold",
+          "bandType": "Absolute",
+          "bandAll": 5,
+          "rangeOwn": {}
+        },
+        {
+          "id": "perpetual",
+          "maxDrift": 10,
+          "minDrift": 5,
+          "sellMonths": 6,
+          "ltcgOnly": "Yes"
+        }
+      ]
+    },
+    {
+      "name": "Saves harder",
+      "plan": {
+        "rateStart": 45,
+        "rateEnd": 70
+      }
+    },
+    {
+      "name": "Earns more",
+      "plan": {
+        "salaryStart": 2400000,
+        "salaryGrowth": 14
+      }
+    },
+    {
+      "name": "Equity heavy and saves harder",
+      "allocation": {
+        "Equity": 80,
+        "Gold": 10,
+        "Debt": 10
+      },
+      "plan": {
+        "rateStart": 45,
+        "rateEnd": 70
+      },
+      "strategies": [
+        {
+          "id": "hold"
+        },
+        {
+          "id": "perpetual",
+          "maxDrift": 10,
+          "minDrift": 5,
+          "sellMonths": 6,
+          "ltcgOnly": "Yes"
+        }
+      ]
+    }
+  ]
+}

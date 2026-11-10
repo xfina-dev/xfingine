@@ -17,6 +17,9 @@
 //!
 //! - [`emi`] — the **RealValue EMI Engine**: amortization schedules that report
 //!   both nominal rupees and rupees discounted for inflation.
+//! - [`portfolio`] — the **Portfolio Engine**: what a savings plan, an asset
+//!   allocation and a rebalancing rule would have come to over a stretch of
+//!   market history, with the scenarios to compare one against another.
 //!
 //! ## Example
 //!
@@ -56,6 +59,9 @@ pub mod emi;
 
 #[cfg(feature = "categorizer")]
 pub mod categorizer;
+
+#[cfg(feature = "portfolio")]
+pub mod portfolio;
 
 pub mod error;
 pub mod num;
