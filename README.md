@@ -52,6 +52,7 @@ Xfingine pulls the arithmetic out into a single Rust core:
 | Engine | Feature | Status | What it does |
 |---|---|---|---|
 | 📉 RealValue EMI | `emi` | **Production Ready** | Loan amortization schedules in both nominal and inflation-adjusted rupees. Solves for EMI, tenure, or loan amount. |
+| ⚖️ Funding | `funding` | **New** | Sell an investment, pay from income, or take an EMI or a loan: ranks any number of ways to pay by what each costs in today's money. |
 
 More engines from the [tools page](https://sakthipriyan.com/building-wealth/tools/)
 — RealValue SIP, FX, Portfolio, Family SIP Allocator, IBKR Tax, Emergency Fund —
@@ -79,6 +80,55 @@ The engine solves for whichever variable you don't know:
 
 Alongside the headline figures it returns the full month-by-month schedule and,
 if you give it a start month, a per-calendar-year breakdown.
+
+---
+
+## The Funding Engine
+
+The same purchase can be paid for by selling an investment, from income, or by
+borrowing. The rupees paid do not compare: they leave at different times and
+give up different things. This engine brings **every payment back to day one, at the
+rate your own investments grow**, and ranks the totals.
+
+```js
+compare_funding({
+  price: 1_700_000,
+  stages: [                               // one fee per semester; omit if paid at once
+    { afterMonths: 0, share: 1 }, { afterMonths: 6, share: 1 },
+    { afterMonths: 12, share: 1 }, { afterMonths: 18, share: 1 },
+  ],
+  growthRate: 14,                         // what your investments earn a year
+  incomeRange: 'upto50l',                 // sets the tax on what is sold
+  setups: [
+    { id: 'income', type: 'cashflow', payVia: { type: 'bank' } },
+    { id: 'loan', type: 'loan', months: 120, interestRate: 7.5, moratoriumMonths: 24 },
+  ],
+});
+```
+
+| `type` | What it takes into account |
+|---|---|
+| `cashflow` | The growth given up, a card's rewards and its later bill |
+| `liquidate` | Tax on the sale, and the growth of the units sold |
+| `emi` | Card and no-cost EMI: interest, GST on interest, and the fee |
+| `loan` | Interest, the fee, and the months before EMIs start, with their interest added to the loan or, with `moratoriumInterest: 'paid'`, paid every month as a pre-EMI |
+
+- **Payments come from income, so nothing is sold to make them**, and no tax is taken on
+  the growth they give up. Tax counts only in `liquidate`, on the day of the sale.
+- **`wealthGivenUp` answers "how much richer would I be?"** It is what the payments would have
+  grown to by one common date, so the gap between two setups is how much more wealth one
+  leaves. That date, `horizonMonths`, is the end of the longest setup; ask for a later one
+  to look further ahead, or to give several requests the same date. Ask for `growthByMonth`
+  to see it build up month by month, with what is still owed as `owedByMonth`.
+- **Inflation does not change the ranking**, since it takes the same share of every setup's
+  wealth. Give `inflationRates` to also see the wealth, and each payment, in day-one prices:
+  `wealthGivenUpInTodaysPrices`, `youPayInTodaysPrices` and `paidInTodaysPrices`.
+- **A loan can be floating.** Its `rateChanges` say how its rate is expected to move,
+  and `onRateChange: 'emi' | 'tenure'` what gives way. A kept EMI is raised only when
+  the loan would otherwise run more than ten years past its tenure.
+- **Tax rates are for FY 2026-27 and assume the 30% slab.** They live in
+  `src/funding/rules.rs`, need updating after each Budget, and are returned by
+  `funding_rules()` so that a page can show them without a copy.
 
 ---
 
@@ -171,8 +221,12 @@ Each engine lives behind its own Cargo feature, so a WASM bundle only carries
 the maths it actually uses:
 
 ```toml
-xfingine = { version = "0.0.2", default-features = false, features = ["emi"] }
+xfingine = { version = "0.2", default-features = false, features = ["emi"] }
 ```
+
+The npm package also ships each engine as a module of its own, so a page that
+needs one does not download the rest: `import init, { compare_funding } from
+'xfingine/funding'`.
 
 ---
 
@@ -229,7 +283,7 @@ cargo clippy --workspace --all-targets --all-features -- -D warnings
 Building the bindings:
 
 ```bash
-cd wasm && wasm-pack build --target web     # → wasm/pkg, the npm package
+node wasm/build.mjs                         # → wasm/pkg, the npm package
 cd python && maturin develop                # → importable xfingine module
 ```
 

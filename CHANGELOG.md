@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Funding Engine (`funding` feature):** ranks any number of ways to pay for one
+  thing — from income, by selling an investment, by card or no-cost EMI, or by
+  loan — by every payment brought back to day one at the rate the payer's investments
+  grow. Payments come from income, so that growth is not taxed. The price can
+  be paid in stages, equal or not, and a loan can have a moratorium whose interest is
+  added to it every month, or paid every month as a pre-EMI. A loan can also be floating, following a list of
+  expected rate changes with either its EMI or its tenure giving way.
+  Each way also has the wealth it gives up by one common date, the end of the longest or a
+  later one, month by month if asked with what is still owed (`owedByMonth`), and that and its payments can be shown in day-one
+  prices at any inflation rates.
+  `funding::rules()` returns the FY 2026-27 tax rates it
+  uses. In WASM and Python: `compare_funding` and `funding_rules`, each with a
+  `_json` twin.
+
+  Ported from the unpublished `realvalue-funding-engine.js` and compared with it
+  field by field over 1,500 random cases, before two of its rules were changed on purpose:
+  a real cost is an amount on day one, where the original gave wealth at the end less
+  inflation, and it takes no tax on investments that are never sold, where the original
+  taxed them at the end. Also, `youPay` is
+  the sum of the rounded lines, so a table of them always adds up, and each EMI
+  row's principal is the EMI less the rounded interest, so the row always splits
+  exactly. Either can differ from the original by a rupee or so.
+- **npm:** each engine is also published as a module of its own, such as
+  `xfingine/funding`, so a page downloads only the maths it uses. `xfingine`
+  still carries every engine.
+
 ## [0.1.1] - 2026-09-25
 
 ### Changed

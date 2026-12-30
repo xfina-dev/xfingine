@@ -51,6 +51,32 @@ try {
 }
 ```
 
+## One engine at a time
+
+`xfingine` carries every engine. Each is also a module of its own, with only its
+own functions and a smaller download:
+
+```js
+import init, { compare_funding, funding_rules } from 'xfingine/funding';
+
+await init();
+
+const result = compare_funding({
+  price: 100_000,
+  growthRate: 12,          // percent per year, on money kept invested
+  incomeRange: 'upto50l',  // sets the tax rates
+  setups: [
+    { id: 'income', type: 'cashflow', payVia: { type: 'bank' } },
+    { id: 'emi', type: 'emi', kind: 'noCost', months: 6, interestRate: 16, processingFee: 199 },
+  ],
+});
+
+result.cheapest;            // the `id` of the cheapest way to pay
+result.setups[0].realCost;  // what it costs in today's money
+```
+
+Also available: `xfingine/emi` and `xfingine/categorizer`.
+
 ## Conventions
 
 - Money comes back as whole rupees (integers).

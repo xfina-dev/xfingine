@@ -54,6 +54,30 @@ bind_engine!(
     ::xfingine::categorizer::derive_rules
 );
 
+#[cfg(feature = "funding")]
+bind_engine!(
+    compare_funding,
+    compare_funding_json,
+    ::xfingine::funding::FundingRequest,
+    ::xfingine::funding::compare
+);
+
+/// The tax rates and other rules the Funding engine applies.
+#[cfg(feature = "funding")]
+#[pyfunction]
+fn funding_rules(py: Python<'_>) -> PyResult<PyObject> {
+    pythonize(py, &::xfingine::funding::rules())
+        .map_err(|e| PyValueError::new_err(format!("could not build result: {e}")))
+}
+
+/// The same rules, as a JSON string.
+#[cfg(feature = "funding")]
+#[pyfunction]
+fn funding_rules_json() -> PyResult<String> {
+    serde_json::to_string(&::xfingine::funding::rules())
+        .map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
 #[pymodule]
 fn xfingine(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
@@ -70,6 +94,14 @@ fn xfingine(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m.add_function(wrap_pyfunction!(categorize_transactions_json, m)?)?;
         m.add_function(wrap_pyfunction!(derive_rules, m)?)?;
         m.add_function(wrap_pyfunction!(derive_rules_json, m)?)?;
+    }
+
+    #[cfg(feature = "funding")]
+    {
+        m.add_function(wrap_pyfunction!(compare_funding, m)?)?;
+        m.add_function(wrap_pyfunction!(compare_funding_json, m)?)?;
+        m.add_function(wrap_pyfunction!(funding_rules, m)?)?;
+        m.add_function(wrap_pyfunction!(funding_rules_json, m)?)?;
     }
 
     Ok(())

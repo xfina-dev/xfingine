@@ -258,6 +258,249 @@ pub use categorizer::{
     categorize_transactions, categorize_transactions_json, derive_rules, derive_rules_json,
 };
 
+#[cfg(feature = "funding")]
+mod funding {
+    use super::*;
+
+    /// Hand-written TypeScript declarations, kept in step with
+    /// `xfingine::funding`'s models.
+    #[wasm_bindgen(typescript_custom_section)]
+    const FUNDING_TYPES: &'static str = r#"
+export type IncomeRange = "upto50l" | "50lto1cr" | "1crto2cr" | "above2cr";
+
+/** How gains on an investment are taxed. */
+export type TaxType = "slab" | "equity1y" | "nonEquity1y" | "other2y";
+
+/** What a card gives back. Points count only for full blocks of `perSpend`. */
+export type Reward =
+  | { type: "points"; points: number; perSpend: number; pointValue: number }
+  | { type: "percent"; percent: number };
+
+/** A card's bill is due a month after the payment. */
+export type PayVia = { type: "bank" } | { type: "card"; reward?: Reward };
+
+/** The investment being sold. */
+export interface Fund {
+  taxType: TaxType;
+  /** Held long enough for the long-term rate. If not, taken as halfway there. */
+  longTerm: boolean;
+  /** How much of its value is profit, as a percentage. */
+  profitPct: number;
+  /** Annual return as a percentage, had it been kept. */
+  growthRate: number;
+  /** Yearly exemption already used, in rupees. Only for "equity1y". */
+  exemptionUsed?: number;
+}
+
+/** One complete way to pay. */
+export type FundingSetup = {
+  /** Your own name for it, returned untouched. Must be unique. */
+  id: string;
+  /** Discount or instant cashback off the price, in rupees. */
+  discount?: number;
+} & (
+  | { type: "cashflow"; payVia: PayVia }
+  | { type: "liquidate"; payVia: PayVia; fund: Fund }
+  | {
+      type: "emi";
+      kind: "noCost" | "card";
+      months: number;
+      /** The bank's annual rate; a no-cost EMI has one too. */
+      interestRate: number;
+      /** Before GST. */
+      processingFee?: number;
+    }
+  | {
+      type: "loan";
+      /** Months of repayment, not counting the moratorium. */
+      months: number;
+      /** For a floating loan, the rate on day one. */
+      interestRate: number;
+      /**
+       * Makes the loan floating: how its rate is expected to move, in order.
+       * `change` percentage points are added from the month after
+       * `afterMonths`, counted from day one. Omit for a fixed rate.
+       */
+      rateChanges?: { afterMonths: number; change: number }[];
+      /**
+       * What gives way when the rate changes; `emi` if omitted. A kept EMI is
+       * raised only when the loan would run more than `maxExtensionMonths`
+       * past its tenure.
+       */
+      onRateChange?: "emi" | "tenure";
+      /** Before GST. */
+      processingFee?: number;
+      /** Months before the EMIs start. */
+      moratoriumMonths?: number;
+      /**
+       * What happens to the interest of those months: `added` to the loan every
+       * month (if omitted), or `paid` every month on what is drawn, a pre-EMI.
+       */
+      moratoriumInterest?: "added" | "paid";
+    }
+);
+
+export interface FundingRequest {
+  /** What it costs in total, in rupees, before any discount. */
+  price: number;
+  /** The parts it is paid in, equal or not. Omit when paid all at once. */
+  stages?: {
+    /** Months from day one: 0 for the first part, and only for that. */
+    afterMonths: number;
+    /** In proportion to the other parts: 1 for each if equal, or percentages. */
+    share: number;
+  }[];
+  /** Annual return on what the payer invests, as a percentage. Not taxed, since none of it is sold. */
+  growthRate: number;
+  incomeRange: IncomeRange;
+  /**
+   * Annual inflation rates, as percentages, to show amounts in day-one prices
+   * at. They do not change the ranking.
+   */
+  inflationRates?: number[];
+  /** The month to measure every setup at, when later than the end of the longest one. */
+  horizonMonths?: number;
+  /** Whether each result also has its `growthByMonth` and `owedByMonth`, for charts. */
+  growthByMonth?: boolean;
+  /** One or more ways to pay. */
+  setups: FundingSetup[];
+}
+
+/** One EMI. `emi` equals `principal + interest` exactly; `gst` is on top. */
+export interface FundingEmiRow {
+  /** Months from day one. */
+  month: number;
+  emi: number;
+  principal: number;
+  interest: number;
+  gst: number;
+  outstanding: number;
+}
+
+/** What one way to pay really costs. All amounts are whole rupees. */
+export interface FundingSetupResult {
+  id: string;
+  /** 1 for the cheapest. */
+  rank: number;
+  /** Every payment, brought back to day one at `growthRate`. */
+  realCost: number;
+  /** `realCost` above the cheapest. */
+  extra: number;
+  /** The gap to the cheapest is under 0.25% of the price. */
+  nearlySame: boolean;
+  /**
+   * What the money paid would have grown to by the horizon. The gap between two
+   * setups is how much more wealth one leaves than the other.
+   */
+  wealthGivenUp: number;
+  /** `wealthGivenUp` in day-one prices, for each of `inflationRates`. Absent if none. */
+  wealthGivenUpInTodaysPrices?: number[];
+  /** Plain rupees paid. `youPay` is the sum of the rest, less `reward`. */
+  lines: {
+    principal: number;
+    interest: number;
+    interestGst: number;
+    feeWithGst: number;
+    taxOnSale: number;
+    reward: number;
+    youPay: number;
+  };
+  /** `youPay` in day-one prices, for each of `inflationRates`. Absent if none. */
+  youPayInTodaysPrices?: number[];
+  /** Present for "liquidate". */
+  sale?: { sold: number; tax: number; valueAtHorizon: number };
+  /** Present for "emi" and "loan". */
+  repayment?: {
+    /** For a floating loan, the first one. */
+    monthly: number;
+    /** Above `monthly` only for a floating loan. */
+    highest: number;
+    /** Interest added to the loan during the moratorium. */
+    interestAdded: number;
+    /** Interest paid as pre-EMIs, before the EMIs start. Not in `schedule`. */
+    interestPaidBefore: number;
+    /** What is owed when the EMIs start. */
+    owed: number;
+    schedule: FundingEmiRow[];
+  };
+  /**
+   * Every month in which money moves; 0 is day one. `paidToday` is what the
+   * payment gives up, as an amount on day one, and `paidInTodaysPrices` is the
+   * payment in day-one prices, for each of `inflationRates`.
+   */
+  months: { month: number; paid: number; paidToday: number; paidInTodaysPrices?: number[] }[];
+  /**
+   * What the money paid so far would have grown to, for every month up to the
+   * horizon, where it is `wealthGivenUp`. Absent unless asked for.
+   */
+  growthByMonth?: { month: number; worth: number; worthInTodaysPrices?: number[] }[];
+  /** What an "emi" or a "loan" still owes after each of those months. Absent unless asked for. */
+  owedByMonth?: { month: number; owed: number; owedInTodaysPrices?: number[] }[];
+}
+
+export interface FundingResult {
+  taxYear: string;
+  /** The month every setup is measured at: the end of the longest one, or the one asked for if later. */
+  horizonMonths: number;
+  /** The `id` of the cheapest setup. */
+  cheapest: string;
+  /** In the order the setups were given. */
+  setups: FundingSetupResult[];
+}
+
+/** The tax rates and other rules the engine applies. Rates are percentages. */
+export interface FundingRules {
+  taxYear: string;
+  checked: string;
+  ltcgExemption: number;
+  feeGstRate: number;
+  emiInterestGstRate: number;
+  cardDueMonths: number;
+  /** How far past its tenure a floating loan may run. */
+  maxExtensionMonths: number;
+  incomeRanges: { key: IncomeRange; slabRate: number; stcgRate: number; ltcgRate: number }[];
+  /** `longTermAfterMonths` is null when gains are never long term. */
+  taxTypes: { key: TaxType; longTermAfterMonths: number | null; exempt: boolean }[];
+}
+"#;
+
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(typescript_type = "FundingRequest")]
+        pub type JsFundingRequest;
+
+        #[wasm_bindgen(typescript_type = "FundingResult")]
+        pub type JsFundingResult;
+
+        #[wasm_bindgen(typescript_type = "FundingRules")]
+        pub type JsFundingRules;
+    }
+
+    bind_engine!(
+        compare_funding,
+        compare_funding_json,
+        xfingine::funding::FundingRequest,
+        xfingine::funding::compare,
+        JsFundingRequest,
+        JsFundingResult
+    );
+
+    /// The tax rates and other rules the Funding engine applies.
+    #[wasm_bindgen]
+    pub fn funding_rules() -> Result<JsFundingRules, JsValue> {
+        Ok(to_js(&xfingine::funding::rules())?.unchecked_into())
+    }
+
+    /// The same rules, as a JSON string.
+    #[wasm_bindgen]
+    pub fn funding_rules_json() -> Result<String, JsValue> {
+        serde_json::to_string(&xfingine::funding::rules()).map_err(to_js_error)
+    }
+}
+
+#[cfg(feature = "funding")]
+pub use funding::{compare_funding, compare_funding_json, funding_rules, funding_rules_json};
+
 /// The version of the `xfingine` engine this bundle was built from.
 #[wasm_bindgen]
 pub fn version() -> String {

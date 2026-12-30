@@ -21,6 +21,7 @@ serde_json = { workspace = true }
 xfingine = { path = "..", default-features = false }
 
 [features]
-default = ["emi", "categorizer"]
+default = ["emi", "categorizer", "funding"]
 emi = ["xfingine/emi"]
 categorizer = ["xfingine/categorizer"]
+funding = ["xfingine/funding"]

@@ -26,9 +26,13 @@ sakthipriyan.com, which loads the WASM bundle.
 
   **Name gotcha:** the *crate* is `xfingine-wasm` but the *npm package* is
   plain `xfingine`. Cargo refuses two packages named `xfingine` in one
-  workspace, and wasm-pack has no npm-name override — so the publish workflow
-  builds with `--out-name xfingine` and then runs `npm pkg set name=xfingine`
-  before publishing. Keep using `-p xfingine-wasm` for cargo commands.
+  workspace, and wasm-pack has no npm-name override — so `wasm/build.mjs`
+  builds with `--out-name xfingine` and then renames the generated manifest.
+  Keep using `-p xfingine-wasm` for cargo commands.
+
+  **One module per engine:** the same script also builds every feature in
+  `wasm/Cargo.toml` by itself, published as `xfingine/<engine>`. A new engine
+  needs no change there, but it must compile with only its own feature on.
 - **Python (`python/`):** `pyo3` + `pythonize` wrappers published to PyPI as
   `xfingine`. Same dual shape: dict in/out, plus a `_json` twin.
 
@@ -52,7 +56,7 @@ cargo fmt --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo build --target wasm32-unknown-unknown -p xfingine-wasm
 
-cd wasm   && wasm-pack build --target web    # npm package → wasm/pkg
+node wasm/build.mjs                          # npm package → wasm/pkg
 cd python && maturin develop                 # importable module (needs a venv)
 ```
 

@@ -17,6 +17,9 @@
 //!
 //! - [`emi`] — the **RealValue EMI Engine**: amortization schedules that report
 //!   both nominal rupees and rupees discounted for inflation.
+//! - [`funding`] — the **Funding Engine**: selling an investment, paying from
+//!   income, or taking an EMI or a loan, ranked by what each costs in today's
+//!   money.
 //!
 //! ## Example
 //!
@@ -56,6 +59,9 @@ pub mod emi;
 
 #[cfg(feature = "categorizer")]
 pub mod categorizer;
+
+#[cfg(feature = "funding")]
+pub mod funding;
 
 pub mod error;
 pub mod num;
