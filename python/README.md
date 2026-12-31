@@ -55,6 +55,25 @@ xfingine.compute_emi({"mode": "tenure", "loanAmount": 5_000_000,
 #             interest of 50000.00; the loan would never be repaid
 ```
 
+Rank several ways to pay for the same thing by what each costs in today's money:
+
+```python
+result = xfingine.compare_funding({
+    "price": 100_000,
+    "growthRate": 12,
+    "incomeRange": "upto50l",
+    "setups": [
+        {"id": "income", "type": "cashflow", "payVia": {"type": "bank"}},
+        {"id": "loan", "type": "loan", "months": 24, "interestRate": 9},
+    ],
+})
+
+result["cheapest"]                 # the id of the cheapest way to pay
+result["setups"][0]["realCost"]
+```
+
+`xfingine.funding_rules()` returns the tax rates it uses.
+
 ## Conventions
 
 - Money comes back as whole rupees (`int`).

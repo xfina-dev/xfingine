@@ -1,0 +1,562 @@
+[
+  {
+    "name": "laptop: two cards, a no-cost EMI and the bank",
+    "price": 275903,
+    "growthRate": 12,
+    "incomeRange": "upto50l",
+    "setups": [
+      {
+        "id": "card-a-sell",
+        "type": "liquidate",
+        "payVia": {
+          "type": "card",
+          "reward": {
+            "type": "points",
+            "points": 1,
+            "perSpend": 200,
+            "pointValue": 0.2
+          }
+        },
+        "fund": {
+          "taxType": "equity1y",
+          "longTerm": true,
+          "profitPct": 10,
+          "growthRate": 6.5
+        },
+        "discount": 15000
+      },
+      {
+        "id": "card-a-emi",
+        "type": "emi",
+        "kind": "noCost",
+        "months": 6,
+        "interestRate": 16,
+        "processingFee": 599,
+        "discount": 15000
+      },
+      {
+        "id": "card-a-income",
+        "type": "cashflow",
+        "payVia": {
+          "type": "card",
+          "reward": {
+            "type": "points",
+            "points": 1,
+            "perSpend": 200,
+            "pointValue": 0.2
+          }
+        },
+        "discount": 15000
+      },
+      {
+        "id": "card-b-sell",
+        "type": "liquidate",
+        "payVia": {
+          "type": "card",
+          "reward": {
+            "type": "points",
+            "points": 5,
+            "perSpend": 150,
+            "pointValue": 1
+          }
+        },
+        "fund": {
+          "taxType": "equity1y",
+          "longTerm": true,
+          "profitPct": 10,
+          "growthRate": 6.5
+        }
+      },
+      {
+        "id": "card-b-income",
+        "type": "cashflow",
+        "payVia": {
+          "type": "card",
+          "reward": {
+            "type": "points",
+            "points": 5,
+            "perSpend": 150,
+            "pointValue": 1
+          }
+        }
+      },
+      {
+        "id": "bank-sell",
+        "type": "liquidate",
+        "payVia": {
+          "type": "bank"
+        },
+        "fund": {
+          "taxType": "equity1y",
+          "longTerm": true,
+          "profitPct": 10,
+          "growthRate": 6.5
+        }
+      },
+      {
+        "id": "bank-income",
+        "type": "cashflow",
+        "payVia": {
+          "type": "bank"
+        }
+      }
+    ]
+  },
+  {
+    "name": "phone: a 12-month no-cost EMI",
+    "price": 63999,
+    "growthRate": 12,
+    "incomeRange": "upto50l",
+    "setups": [
+      {
+        "id": "emi",
+        "type": "emi",
+        "kind": "noCost",
+        "months": 12,
+        "interestRate": 17,
+        "processingFee": 199
+      },
+      {
+        "id": "income",
+        "type": "cashflow",
+        "payVia": {
+          "type": "card",
+          "reward": {
+            "type": "points",
+            "points": 5,
+            "perSpend": 150,
+            "pointValue": 1
+          }
+        }
+      },
+      {
+        "id": "sell",
+        "type": "liquidate",
+        "payVia": {
+          "type": "card",
+          "reward": {
+            "type": "points",
+            "points": 5,
+            "perSpend": 150,
+            "pointValue": 1
+          }
+        },
+        "fund": {
+          "taxType": "equity1y",
+          "longTerm": true,
+          "profitPct": 10,
+          "growthRate": 6.5
+        }
+      }
+    ]
+  },
+  {
+    "name": "course fees: income against loans of 1 to 15 years",
+    "price": 1700000,
+    "stages": [
+      { "afterMonths": 0, "share": 1 },
+      { "afterMonths": 6, "share": 1 },
+      { "afterMonths": 12, "share": 1 },
+      { "afterMonths": 18, "share": 1 }
+    ],
+    "growthRate": 14,
+    "incomeRange": "upto50l",
+    "setups": [
+      {
+        "id": "income",
+        "type": "cashflow",
+        "payVia": {
+          "type": "bank"
+        }
+      },
+      {
+        "id": "loan-1y",
+        "type": "loan",
+        "months": 12,
+        "interestRate": 7.5,
+        "moratoriumMonths": 24
+      },
+      {
+        "id": "loan-2y",
+        "type": "loan",
+        "months": 24,
+        "interestRate": 7.5,
+        "moratoriumMonths": 24
+      },
+      {
+        "id": "loan-5y",
+        "type": "loan",
+        "months": 60,
+        "interestRate": 7.5,
+        "moratoriumMonths": 24
+      },
+      {
+        "id": "loan-10y",
+        "type": "loan",
+        "months": 120,
+        "interestRate": 7.5,
+        "moratoriumMonths": 24
+      },
+      {
+        "id": "loan-15y",
+        "type": "loan",
+        "months": 180,
+        "interestRate": 7.5,
+        "moratoriumMonths": 24
+      }
+    ]
+  },
+  {
+    "name": "staged sales use a fresh exemption each year",
+    "price": 4000000,
+    "stages": [
+      { "afterMonths": 0, "share": 1 },
+      { "afterMonths": 6, "share": 1 },
+      { "afterMonths": 12, "share": 1 },
+      { "afterMonths": 18, "share": 1 },
+      { "afterMonths": 24, "share": 1 }
+    ],
+    "growthRate": 10,
+    "incomeRange": "50lto1cr",
+    "setups": [
+      {
+        "id": "equity",
+        "type": "liquidate",
+        "payVia": {
+          "type": "bank"
+        },
+        "fund": {
+          "taxType": "equity1y",
+          "longTerm": true,
+          "profitPct": 50,
+          "growthRate": 12
+        }
+      },
+      {
+        "id": "turns-long-term",
+        "type": "liquidate",
+        "payVia": {
+          "type": "bank"
+        },
+        "fund": {
+          "taxType": "other2y",
+          "longTerm": false,
+          "profitPct": 50,
+          "growthRate": 12
+        }
+      },
+      {
+        "id": "by-card",
+        "type": "liquidate",
+        "payVia": {
+          "type": "card",
+          "reward": {
+            "type": "percent",
+            "percent": 1
+          }
+        },
+        "fund": {
+          "taxType": "slab",
+          "longTerm": true,
+          "profitPct": 50,
+          "growthRate": 12
+        }
+      }
+    ]
+  },
+  {
+    "name": "tax types in the top band",
+    "price": 2000000,
+    "growthRate": 11,
+    "incomeRange": "above2cr",
+    "setups": [
+      {
+        "id": "slab",
+        "type": "liquidate",
+        "payVia": {
+          "type": "bank"
+        },
+        "fund": {
+          "taxType": "slab",
+          "longTerm": false,
+          "profitPct": 50,
+          "growthRate": 12
+        }
+      },
+      {
+        "id": "equity-short",
+        "type": "liquidate",
+        "payVia": {
+          "type": "bank"
+        },
+        "fund": {
+          "taxType": "equity1y",
+          "longTerm": false,
+          "profitPct": 50,
+          "growthRate": 12
+        }
+      },
+      {
+        "id": "equity-used",
+        "type": "liquidate",
+        "payVia": {
+          "type": "bank"
+        },
+        "fund": {
+          "taxType": "equity1y",
+          "longTerm": true,
+          "profitPct": 50,
+          "growthRate": 12,
+          "exemptionUsed": 100000
+        }
+      },
+      {
+        "id": "non-equity",
+        "type": "liquidate",
+        "payVia": {
+          "type": "bank"
+        },
+        "fund": {
+          "taxType": "nonEquity1y",
+          "longTerm": true,
+          "profitPct": 50,
+          "growthRate": 12
+        }
+      },
+      {
+        "id": "other",
+        "type": "liquidate",
+        "payVia": {
+          "type": "bank"
+        },
+        "fund": {
+          "taxType": "other2y",
+          "longTerm": true,
+          "profitPct": 50,
+          "growthRate": 12
+        }
+      },
+      {
+        "id": "car",
+        "type": "loan",
+        "months": 60,
+        "interestRate": 9,
+        "processingFee": 5000
+      }
+    ]
+  },
+  {
+    "name": "nothing earns or costs anything",
+    "price": 100000,
+    "growthRate": 0,
+    "incomeRange": "1crto2cr",
+    "setups": [
+      {
+        "id": "income",
+        "type": "cashflow",
+        "payVia": {
+          "type": "card"
+        }
+      },
+      {
+        "id": "sell",
+        "type": "liquidate",
+        "payVia": {
+          "type": "bank"
+        },
+        "fund": {
+          "taxType": "equity1y",
+          "longTerm": true,
+          "profitPct": 0,
+          "growthRate": 0
+        }
+      },
+      {
+        "id": "emi",
+        "type": "emi",
+        "kind": "card",
+        "months": 7,
+        "interestRate": 0
+      },
+      {
+        "id": "loan",
+        "type": "loan",
+        "months": 12,
+        "interestRate": 0,
+        "moratoriumMonths": 6
+      }
+    ]
+  },
+  {
+    "name": "paid in full only, so the horizon is a year",
+    "price": 50000,
+    "growthRate": 12,
+    "incomeRange": "upto50l",
+    "setups": [
+      {
+        "id": "income",
+        "type": "cashflow",
+        "payVia": {
+          "type": "bank"
+        }
+      },
+      {
+        "id": "sell",
+        "type": "liquidate",
+        "payVia": {
+          "type": "bank"
+        },
+        "fund": {
+          "taxType": "equity1y",
+          "longTerm": true,
+          "profitPct": 10,
+          "growthRate": 6.5
+        }
+      }
+    ]
+  },
+  {
+    "name": "floating: rates rise and fall, before and after the EMIs start",
+    "price": 1700000,
+    "stages": [
+      { "afterMonths": 0, "share": 1 },
+      { "afterMonths": 6, "share": 1 },
+      { "afterMonths": 12, "share": 1 },
+      { "afterMonths": 18, "share": 1 }
+    ],
+    "incomeRange": "upto50l",
+    "growthRate": 14,
+    "setups": [
+      {
+        "id": "income",
+        "type": "cashflow",
+        "payVia": {
+          "type": "bank"
+        }
+      },
+      {
+        "id": "fixed",
+        "type": "loan",
+        "months": 180,
+        "interestRate": 7.5,
+        "moratoriumMonths": 24
+      },
+      {
+        "id": "emi",
+        "type": "loan",
+        "months": 180,
+        "interestRate": 7.5,
+        "moratoriumMonths": 24,
+        "onRateChange": "emi",
+        "rateChanges": [
+          {
+            "afterMonths": 12,
+            "change": 0.5
+          },
+          {
+            "afterMonths": 30,
+            "change": 1
+          },
+          {
+            "afterMonths": 60,
+            "change": 1.25
+          },
+          {
+            "afterMonths": 110,
+            "change": -2
+          },
+          {
+            "afterMonths": 150,
+            "change": -1
+          }
+        ]
+      },
+      {
+        "id": "tenure",
+        "type": "loan",
+        "months": 180,
+        "interestRate": 7.5,
+        "moratoriumMonths": 24,
+        "onRateChange": "tenure",
+        "rateChanges": [
+          {
+            "afterMonths": 12,
+            "change": 0.5
+          },
+          {
+            "afterMonths": 30,
+            "change": 1
+          },
+          {
+            "afterMonths": 60,
+            "change": 1.25
+          },
+          {
+            "afterMonths": 110,
+            "change": -2
+          },
+          {
+            "afterMonths": 150,
+            "change": -1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "floating: rates rise so far that a kept EMI must be raised",
+    "price": 1700000,
+    "stages": [
+      { "afterMonths": 0, "share": 1 },
+      { "afterMonths": 6, "share": 1 },
+      { "afterMonths": 12, "share": 1 },
+      { "afterMonths": 18, "share": 1 }
+    ],
+    "incomeRange": "upto50l",
+    "growthRate": 8,
+    "setups": [
+      {
+        "id": "income",
+        "type": "cashflow",
+        "payVia": {
+          "type": "bank"
+        }
+      },
+      {
+        "id": "fixed",
+        "type": "loan",
+        "months": 180,
+        "interestRate": 7.5,
+        "moratoriumMonths": 24
+      },
+      {
+        "id": "emi",
+        "type": "loan",
+        "months": 180,
+        "interestRate": 7.5,
+        "moratoriumMonths": 24,
+        "onRateChange": "emi",
+        "rateChanges": [
+          {
+            "afterMonths": 36,
+            "change": 5
+          }
+        ]
+      },
+      {
+        "id": "tenure",
+        "type": "loan",
+        "months": 180,
+        "interestRate": 7.5,
+        "moratoriumMonths": 24,
+        "onRateChange": "tenure",
+        "rateChanges": [
+          {
+            "afterMonths": 36,
+            "change": 5
+          }
+        ]
+      }
+    ]
+  }
+]
